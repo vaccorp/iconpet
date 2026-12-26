@@ -1,0 +1,1 @@
+A free desktop pet that lives on your desktop. It runs across your icons, opens things when you click it, and answers when you call. Chat with it using your own Claude Code or Codex subscription.

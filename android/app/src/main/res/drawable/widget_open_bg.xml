@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 위젯 구석 '앱 열기' 단추 바탕: 둥근 흰 판 + 1px 선(위젯 알약과 같은 선) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <solid android:color="#E6FFFFFF" />
+    <stroke
+        android:width="1px"
+        android:color="@color/line2" />
+</shape>

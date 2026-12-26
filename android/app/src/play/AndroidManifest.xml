@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 플레이로 내는 판에만: 앱 알림 받기. 사람이 '알림 읽기'를 켜야 시스템이 붙임. 앱에서 끄면 스스로 떨어짐 -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <service
+            android:name=".NotiListener"
+            android:exported="true"
+            android:label="아이콘펫 알리미"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+    </application>
+</manifest>

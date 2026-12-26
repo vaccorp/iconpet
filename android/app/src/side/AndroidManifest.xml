@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 직접 까는 판(side)에만: 스스로 새 판 받기(Update.kt). 플레이로 내는 판은 스토어가 바꾸므로 넣지 않음(플레이 정책) -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- 자기 자신을 새 판으로 바꿈 — '이 출처 허용'을 사람이 한 번 켜면, 그 뒤엔 묻지 않고(안드로이드 12+) -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
+    <!-- 점검표 [배터리]: '항상 뒤에서 돌기' 허용 창 하나로(플레이 판은 정책상 목록 화면을 엶) -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+
+    <!-- 시험(망을 끈 에뮬레이터)만 이 기기 안 127.0.0.1 을 http 로 — 바깥 주소는 그대로 https 만 -->
+    <application android:networkSecurityConfig="@xml/net">
+        <service
+            android:name=".UpdateJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <receiver android:name=".UpdateReceiver" android:exported="false" />
+
+        <activity
+            android:name=".UpdateActivity"
+            android:exported="false"
+            android:theme="@style/Clear"
+            android:excludeFromRecents="true"
+            android:taskAffinity="" />
+    </application>
+</manifest>

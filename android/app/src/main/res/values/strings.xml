@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 기본(한국어가 아닌 폰) = 영어 — PC 앱 ui/i18n.json 과 같은 묶음(한국어 · 영어). 한국어는 values-ko/ -->
+<resources>
+    <string name="app_name">IconPet</string>
+    <string name="app_name_mac">IconPet M</string>
+    <string name="widget_desc">Your pet moves on your wallpaper. Tap the pet and it reacts; the small corner button opens the app.</string>
+    <string name="wall_desc">IconPet — your pet plays on your photo</string>
+</resources>

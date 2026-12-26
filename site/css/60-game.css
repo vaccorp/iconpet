@@ -1,0 +1,64 @@
+  /* ===== 게임 모드 자세 · 동작 설명 칸 · 동작 가이드(js/56-game.js)
+     선은 1px 하나, 카드 안 카드 없음. 설명 칸은 오른쪽 기둥 맨 위에 늘 보임 */
+
+  /* 머리 줄 [게임 모드 n/11] 작은 창 */
+  .game-pop { width: 380px; max-width: min(380px, calc(100vw - 16px)); display: flex; flex-direction: column; gap: var(--mk-2); }
+  .game-pop .gm-h { margin: 0; font-size: var(--mk-fs-small); color: var(--ink-2); line-height: 1.5; }
+  .gm-list { display: flex; flex-direction: column; }
+  .gm-row { display: grid; grid-template-columns: 8px 72px minmax(0, 1fr) auto; align-items: center; gap: var(--mk-2); min-height: 40px; border-top: var(--mk-line); }
+  .gm-row:first-child { border-top: 0; }
+  .gm-row .dot { margin: 0; align-self: center; width: 8px; height: 8px; }
+  .gm-row .dot.ok { background: var(--ok); } .gm-row .dot.need { background: var(--warn); } .gm-row .dot.off { background: var(--ink-3); }
+  .gm-row b { font-size: var(--mk-fs); color: var(--ink); white-space: nowrap; }
+  .gm-row small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--mk-fs-small); color: var(--ink-2); }
+  .gm-row .btn { white-space: nowrap; }
+  .gm-guide { align-self: stretch; }
+  #gd-open::after { content: "↗"; } /* 창을 여는 칩 — 아래로 펼치는 ▾ 대신 */
+
+  /* 편집 오른쪽 기둥 맨 위: 이 동작 설명 */
+  .act { display: flex; flex-direction: column; gap: 6px; padding-bottom: var(--mk-3); border-bottom: var(--mk-line); }
+  .act[hidden] { display: none; }
+  .act-h { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+  .act-h > b { font-size: var(--mk-fs-small); color: var(--ink-2); font-weight: 600; margin-right: 2px; }
+  .act-tags { display: contents; }
+  .act-tag { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 999px; border: var(--mk-line); font-size: 11px; color: var(--ink-2); white-space: nowrap; }
+  .act-tag.is-side { color: var(--mk-sel-ink); border-color: var(--mk-sel-line); background: var(--mk-sel-bg); }
+  .act-tag.game { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 45%, transparent); }
+  .act-tag.mine { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 45%, transparent); }
+  .act-t { margin: 0; font-size: 13px; line-height: 1.55; color: var(--ink); white-space: pre-line; overflow-wrap: anywhere; max-height: 11em; overflow-y: auto; scrollbar-width: thin; }
+  .act-w { margin: 0; font-size: var(--mk-fs-small); color: var(--ink-3); }
+  .act-warn { margin: 0; padding: 6px 8px; border-radius: 8px; font-size: 12px; line-height: 1.5; color: var(--warn); background: color-mix(in srgb, var(--warn) 10%, transparent); }
+  .act-warn[hidden] { display: none; }
+  #act-edit { align-self: flex-start; }
+  #act-edit[hidden] { display: none; }
+
+  /* 설명을 고친 뒤 [다시 만들기]를 한 번 짚어 줌 */
+  #mf-go.pulse { animation: act-pulse 0.8s ease-out 2; }
+  @keyframes act-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 60%, transparent); } 100% { box-shadow: 0 0 0 10px transparent; } }
+  @media (prefers-reduced-motion: reduce) { #mf-go.pulse { animation: none; outline: 2px solid var(--accent); outline-offset: 2px; } }
+
+  /* 동작 가이드(복댕이 기준) — 넓으면 여러 단 */
+  .gd-dlg { width: min(1240px, calc(100vw - 24px)); height: min(900px, calc(100vh - 24px)); max-height: calc(100vh - 24px); padding: 0; border: 1px solid var(--line-2); border-radius: 16px; background: var(--panel); color: var(--ink); overflow: hidden; }
+  .gd-dlg[open] { display: flex; flex-direction: column; }
+  .gd-dlg::backdrop { background: rgba(0, 0, 0, .5); }
+  .gd-h { display: flex; align-items: center; flex-wrap: wrap; gap: var(--mk-2) var(--mk-3); padding: 14px 18px; border-bottom: var(--mk-line); }
+  .gd-h h3 { margin: 0; font-size: 16px; }
+  .gd-h h3 small { margin-left: 6px; font-size: var(--mk-fs-small); font-weight: 500; color: var(--ink-3); }
+  .gd-h .seg button { padding: 6px 12px; font-size: var(--mk-fs-label); }
+  .gd-h .seg button[aria-pressed="true"] { background: var(--mk-sel-bg); color: var(--mk-sel-ink); box-shadow: inset 0 0 0 1px var(--mk-sel-line); }
+  .gd-rules { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px 18px; margin: 0; padding: 12px 18px; list-style: none; border-bottom: var(--mk-line); }
+  .gd-rules li { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .gd-rules b { font-size: 12px; color: var(--ink); }
+  .gd-rules span { font-size: 12px; line-height: 1.45; color: var(--ink-2); }
+  .gd-grid { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); align-content: start; gap: 12px; padding: 16px 18px; }
+  .gd-card { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 12px; border: var(--mk-line); border-radius: 12px; }
+  .gd-card canvas { display: block; width: 100%; max-width: 240px; aspect-ratio: 240 / 210; align-self: center; border-radius: 8px; background: var(--fill); }
+  .gd-t { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .gd-t b { font-size: 14px; color: var(--ink); margin-right: 2px; }
+  .gd-n { margin: 0; font-size: 12px; color: var(--ink-3); }
+  .gd-card p { margin: 0; font-size: 12px; line-height: 1.5; color: var(--ink-2); overflow-wrap: anywhere; }
+  .gd-card .gd-look { font-size: 13px; color: var(--ink); }
+  .gd-card p b { color: var(--ink); font-weight: 600; }
+  .gd-card .gd-watch b { color: var(--warn); }
+  .gd-card .btn { align-self: flex-start; margin-top: 2px; }
+  @media (max-width: 700px) { .gd-grid, .gd-rules { grid-template-columns: minmax(0, 1fr); } .gd-h { padding: 12px; } .gd-grid { padding: 12px; } }

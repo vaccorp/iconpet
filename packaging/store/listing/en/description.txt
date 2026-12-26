@@ -1,0 +1,25 @@
+IconPet is a free desktop pet that lives on your desktop.
+
+Your pet runs across your icons. Click it to ask something, or just play with your mouse. Grab and throw it, rub it back and forth and it throws hearts, and watch it jump and climb over your files and folders.
+
+■ Icon pets — no AI needed
+Click a pet or call its name and it opens the program, folder, file or website you attached. Just drag a program or folder onto the pet. No AI involved.
+
+■ AI pets — with your own subscription
+Chat with a pet using the Claude Code or Codex subscription you already have. One pet is one conversation, so each pet keeps its own name, personality and memory. Pets show with body language whether they are working or thinking. The app never reads your sign-in details; each program keeps them where it always did. (Claude Code and Codex are installed and signed in separately. IconPet does not sell AI access.)
+
+■ Our pets
+Official pets such as Bokdaengi, Rookie, Nyangkey and Monkey are here. Bring your favorites home from the pet gallery — up to 5 pets can play together.
+
+■ Per-pet settings
+Speaking up first, hanging out with other pets, calling by voice and spoken replies can each be switched on or off for every pet. Scheduled jobs and recaps are separate for each pet too.
+
+■ Light on your PC
+IconPet does not start any AI when it launches — it only calls one when needed, and keeps its resource use low.
+
+■ On your computer
+Conversations and pet data stay in a folder on this computer (C:\IconPet by default). IconPet does not send your conversations to us.
+
+Requirements: Windows 10 (version 1809 or later) or Windows 11, 64-bit. To use AI pets, Claude Code or Codex must be installed and signed in. Korean and English screens are supported.
+
+Claude and Claude Code are trademarks of Anthropic. Codex and ChatGPT are trademarks of OpenAI. IconPet is a separate app and is not affiliated with either company.

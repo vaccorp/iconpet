@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>펫 굽기</title>
+<!-- 굽는 코드는 브라우저에서만 돈다(서버 없음). 공방에 붙일 때는 이 import map 의 three 자리만 공방이 쓰는 곳으로 바꾼다 -->
+<script type="importmap">
+{ "imports": { "three": "./node_modules/three/build/three.module.js", "three/addons/": "./node_modules/three/examples/jsm/", "meshoptimizer": "./node_modules/meshoptimizer/index.js" } }
+</script>
+<script type="module">
+  // 쪽마다 따로 불러 하나가 깨져도 나머지는 돈다(깨진 것은 콘솔에 남음)
+  window.B = {};
+  await Promise.all(['bake', 'convert', 'measure', 'framecheck', 'shots', 'live'].map(n =>
+    import(`./src/${n}.js`).then(m => { window.B[n] = m; }, e => console.error(`${n}.js 못 불러옴: ${e.message}`))));
+  window.ready = true;
+</script>

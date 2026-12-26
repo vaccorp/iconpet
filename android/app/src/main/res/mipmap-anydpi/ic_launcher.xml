@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 앱 아이콘(적응형): 아이콘펫 그림(날아오르는 루키 + 'iconpet'). 그림은 그대로 — 바깥 검정 모서리만 잘라 냄.
+     전경 = 그 그림(루키·글자가 안전 영역 66dp 안에 들게 줄임, 가장자리 빛 테두리는 부드럽게 지움),
+     바탕 = 방향마다 그 그림 가장자리 바탕색을 이어 칠함(런처 모양대로 잘려도 이음매 없게). 만드는 법: android/tools/icon/build.swift -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@drawable/ic_launcher_bg" />
+    <foreground android:drawable="@drawable/ic_launcher_fg" />
+</adaptive-icon>

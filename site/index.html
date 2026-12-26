@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>아이콘펫 펫 만들기</title>
+<!--
+  아이콘펫 펫 만들기 — 앱(src/studio.rs·src/media.rs)이 창에 띄우는 화면. 바깥 라이브러리 없음(3D 굽기만 site/vendor).
+  동작마다 그림(칸 그림 한 장·낱장 여러 장·움직이는 PNG/GIF/WebP)을 넣거나 그 사람이 붙인 AI 로 만들고 → 미리 보기 → 아이콘펫에 넣기·펫 묶음(zip) 내려받기.
+  펫 묶음 규격은 저장소 펫묶음_규격.md. 기본 펫(루키·냥키·멍키)은 ../assets/characters/ 를 읽는다.
+-->
+<link rel="stylesheet" href="css/10-base.css">
+<link rel="stylesheet" href="css/20-design2.css">
+<link rel="stylesheet" href="css/30-make-v2.css">
+<link rel="stylesheet" href="css/40-fixes.css">
+<link rel="stylesheet" href="css/50-d3.css">
+<link rel="stylesheet" href="css/60-game.css">
+</head>
+<body data-tab="make">
+<header>
+  <div class="brand">아이콘펫 <small>펫 만들기</small></div>
+  <div class="head-act">
+    <span class="chip ai-now" id="ai-now" hidden></span>
+    <span class="chip hf-left" id="hf-left" hidden title="내 Claude 에 붙은 내 힉스필드 계정의 남은 크레딧 — 누르면 다시 읽어요"></span>
+    <button class="btn" id="ag-btn" aria-expanded="false" aria-controls="agent" title="말로 시키면 동작을 고쳐 주는 에이전트 창">에이전트</button>
+    <button class="btn" id="open-pack" title="전에 내려받은 펫 묶음(zip)을 다시 열어 고치기">묶음 열기</button>
+    <button class="btn primary" id="to-app" hidden>아이콘펫에 넣기</button>
+    <button class="btn primary" id="save-pack">펫 묶음 내려받기</button>
+    <input type="file" id="pack-file" accept=".zip,application/zip" hidden>
+  </div>
+</header>
+
+<main>
+<!-- =================================================== 만들기 -->
+<section class="tab" id="t-make" aria-label="만들기">
+  <div class="home" id="home" hidden>
+    <div class="home-hero">
+      <div class="home-t"><h1>내 펫</h1><span id="home-n"></span></div>
+      <div class="home-tools">
+        <input type="search" id="home-q" placeholder="이름으로 찾기" aria-label="펫 이름으로 찾기">
+        <select id="home-sort" aria-label="늘어놓는 차례"><option value="new">최근 만든 순</option><option value="name">이름순</option></select>
+        <button class="btn" id="home-open" title="전에 내려받은 펫 묶음(zip)을 다시 열어 고치기">묶음 열기</button>
+        <button class="btn primary" id="home-new">＋ 새 펫 만들기</button>
+      </div>
+    </div>
+    <p class="soft-note">펫은 한 번에 안 만들어질 수 있어요. 아직은 많이 부족해요.</p>
+    <div class="pgrid" id="home-grid"></div>
+    <div class="home-more"><button class="btn" id="home-more" hidden></button></div>
+    <h2 class="home-sub" id="home-draft-h" hidden>만들던 것 <small>새 펫을 만들다 떠나면 여기에 임시 저장돼요</small></h2>
+    <div class="pgrid" id="home-drafts" hidden></div>
+  </div>
+  <div class="wbar" id="petbar" hidden>
+    <button class="btn ghost" id="wiz-home">← 내 펫</button>
+    <b class="wbar-name" id="petbar-name"></b>
+    <div class="lead" id="wiz-lead" hidden><h1 id="wiz-h1"></h1><p id="wiz-p"></p></div>
+    <ol class="wiz" id="wiz" aria-label="펫 만드는 차례" hidden>
+      <li><button data-go="1"><b>1</b><span>캐릭터</span></button></li>
+      <li><button data-go="2"><b>2</b><span>이름·생성</span></button></li>
+      <li><button data-go="3"><b>3</b><span>모션</span></button></li>
+      <li><button data-go="4"><b>4</b><span>완성</span></button></li>
+    </ol>
+  </div>
+  <div class="mtabs seg" id="mtabs" role="tablist" aria-label="보는 칸" hidden><button role="tab" data-mt="a"></button><button role="tab" data-mt="b"></button></div>
+  <div class="card char" id="char" hidden>
+    <div class="char-h">
+      <h2>캐릭터 먼저</h2>
+      <ol class="steps" id="ch-steps" aria-label="차례">
+        <li data-step="src">① 재료</li>
+        <li data-step="make">② 앞·옆·뒤</li>
+        <li data-step="ok">③ 확정</li>
+        <li data-step="move">④ 동작 만들기</li>
+      </ol>
+      <span class="char-done" id="ch-done" hidden></span>
+      <span class="muted ch-off" id="ch-off" hidden></span>
+      <button class="btn sm ghost" id="ch-fold" hidden>캐릭터 바꾸기</button>
+    </div>
+    <div class="char-body" id="ch-body">
+      <div class="ch-left" id="ch-left">
+      <div class="ch-col">
+        <div class="ch-what"><label for="ch-what">무엇을 펫으로?</label><input id="ch-what" autocomplete="off" placeholder="예: 빨간 테슬라 로드스터 · 우리 집 고양이 · 화난 개구리 밈 — 글만 적어도 만들 수 있어요"><button class="btn sm" id="ch-plan-ai" type="button">AI 가 동작 정하기</button></div>
+        <div class="seg" role="tablist" id="ch-tabs" aria-label="재료">
+          <button role="tab" data-tab="photo">사진·그림·영상</button>
+          <button role="tab" data-tab="sketch">스케치</button>
+          <button role="tab" data-tab="gallery" id="ch-gallery-tab">전에 만든 그림</button>
+        </div>
+        <div class="ch-pane" data-pane="photo">
+          <div class="drop ch-drop" id="ch-drop">
+            <canvas id="ch-photo" width="400" height="400" hidden aria-label="올린 사진"></canvas>
+            <div id="ch-photo-empty">사진·그림·밈·GIF·영상을 끌어 놓거나 — 동물이 아니어도 돼요</div>
+            <button class="btn sm" id="ch-photo-pick">파일 고르기</button>
+            <input type="file" id="ch-photo-file" accept="image/png,image/jpeg,image/webp,image/gif,video/*" hidden>
+          </div>
+          <div class="ch-scenes" id="ch-scenes" hidden></div>
+        </div>
+        <div class="ch-pane" data-pane="sketch" hidden>
+          <canvas id="ch-sketch" class="ch-sketch" width="640" height="640" aria-label="스케치 판 — 마우스나 펜으로 그려요"></canvas>
+          <div class="ch-tools" id="ch-tools">
+            <button class="sw sw-k" data-color="#1A1A1A" aria-label="검정" aria-pressed="true"></button>
+            <button class="sw sw-g" data-color="#8A8F98" aria-label="회색"></button>
+            <button class="sw sw-o" data-color="#E58A2B" aria-label="주황"></button>
+            <button class="sw sw-b" data-color="#8B5A2B" aria-label="갈색"></button>
+            <button class="sw sw-p" data-color="#F29BB2" aria-label="분홍"></button>
+            <button class="btn sm" data-size="4">가늘게</button>
+            <button class="btn sm" data-size="9" aria-pressed="true">보통</button>
+            <button class="btn sm" data-size="20">굵게</button>
+            <button class="btn sm" data-erase="1">지우개</button>
+            <button class="btn sm ghost" id="ch-sk-undo">되돌리기</button>
+            <button class="btn sm ghost" id="ch-sk-clear">비우기</button>
+          </div>
+        </div>
+        <div class="ch-pane" data-pane="gallery" hidden>
+          <div class="gtype" id="ch-gtype" role="group" aria-label="가져올 것">
+            <button data-type="character">캐릭터</button>
+            <button data-type="image">그림</button>
+          </div>
+          <div class="ch-grid" id="ch-grid" aria-label="전에 만든 그림"></div>
+          <div class="ch-gfoot"><button class="btn sm ghost" id="ch-gmore" hidden>더 보기</button><span class="muted" id="ch-gnote"></span></div>
+        </div>
+      </div>
+      <div class="ch-col ch-set">
+        <div class="chips" id="ch-chips" role="group" aria-label="만들기 설정">
+          <div class="pc" data-pc="legs"><button class="mkchip" type="button" aria-expanded="false" aria-haspopup="dialog"><small>몸 기준</small><b></b></button><div class="pop" hidden><div class="base" id="ch-legs" role="group" aria-label="몸 기준">
+            <div class="seg" data-k="legs" aria-label="몸"><button data-v="two" title="두 발로 서고 걷는 몸">두 발</button><button data-v="four" title="네 발 동물 — 사람처럼 세우지 않아요">네 발</button><button data-v="none" title="화분·화초·돌·물건처럼 발이 없는 몸 — 통통 튀거나 미끄러져 움직여요">발 없음</button><button data-v="wheel" title="자동차·기차처럼 바퀴로 굴러가는 몸">바퀴</button><button data-v="wing" title="비행기·드론처럼 날개로 나는 몸">날개</button><button data-v="other" title="그 밖의 몸 — AI 나 내가 글로 정한 모양대로 움직여요">기타</button></div>
+            <div class="seg" data-k="pose" aria-label="기본 자세"><button data-v="stand">서 있기</button><button data-v="sit">앉아 있기</button></div>
+            <div class="seg" data-k="view" aria-label="기본 방향"><button data-v="front">정면</button><button data-v="side">옆모습</button></div>
+          </div><span class="muted" id="ch-base-note"></span></div></div>
+          <div class="pc" data-pc="style"><button class="mkchip" type="button" aria-expanded="false" aria-haspopup="dialog"><small>그림체</small><b></b></button><div class="pop" hidden><label class="field">그림체 <select id="ch-style"></select></label></div></div>
+          <div class="pc" data-pc="eng"><button class="mkchip" type="button" aria-expanded="false" aria-haspopup="dialog"><small>만들 곳</small><b></b></button><div class="pop" hidden><label class="field">그림 AI <select id="ch-hf"></select></label><p class="ch-warn" id="ch-hf-warn"></p><p class="muted pop-cost" id="ch-cost2" hidden></p></div></div>
+          <div class="pc" data-pc="count"><button class="mkchip" type="button" aria-expanded="false" aria-haspopup="dialog"><small>몇 벌</small><b></b></button><div class="pop" hidden><label class="field">몇 벌 만들까요 <input type="number" id="ch-count" min="1" max="8" value="2"></label></div></div>
+          <div class="pc" data-pc="look"><button class="mkchip" type="button" aria-expanded="false" aria-haspopup="dialog"><small>더 적을 것</small><b></b></button><div class="pop" hidden><label class="field">더 적을 것(안 적어도 돼요) <input id="ch-look" maxlength="200" placeholder="예: 흰 몸에 갈색 귀, 짧은 꼬리"></label></div></div>
+        </div>
+        <div class="ch-plan" id="ch-plan"><div class="ch-plan-h"><span class="mf-lab">이 펫의 규칙</span><span class="muted" id="ch-plan-note"></span></div><p class="ch-guard" id="ch-guard" role="alert" hidden></p><div class="ch-rule" id="ch-rule"></div><button class="ch-acts-t" id="ch-acts-t" type="button" aria-expanded="false" aria-controls="ch-plan-grid">동작 표현</button><div class="ch-plan-grid" id="ch-plan-grid" hidden></div><p class="muted" id="ch-plan-extra" hidden></p></div>
+        <div class="mkfoot">
+          <div class="foot-t"><p class="mf-act" id="ch-cost" hidden></p><div class="status" id="ch-status" role="status"></div></div>
+          <div class="ch-go"><button class="btn primary" id="ch-go">앞·옆·뒤 만들기</button></div>
+        </div>
+      </div>
+      </div>
+      <div class="ch-col ch-res">
+        <div class="ch-res-h"><span class="mf-lab">마음에 드는 한 벌 고르기</span><span class="muted" id="ch-res-note"></span><button class="btn sm" id="ch-srcbtn" type="button" aria-expanded="false" hidden>재료 바꾸기 · 더 만들기</button></div>
+        <div class="ch-mine" id="ch-mine">
+          <div class="ch-mine-t"><b>이미 그린 캐릭터가 있으면 여기 넣기</b><span class="muted" id="ch-mine-note">앞·옆·뒤가 한 장에 든 그림도, 따로 된 여러 장도 돼요 — AI 로 그리지 않고 그대로 기준 그림이 돼요</span></div>
+          <button class="btn" id="ch-mine-pick" type="button">내 그림 넣기</button><input type="file" id="ch-mine-file" accept="image/*" multiple hidden>
+        </div>
+        <div class="ch-base" id="ch-base" hidden>
+          <canvas id="ch-base-pic" width="320" height="320" aria-label="지금 기준 캐릭터 그림"></canvas>
+          <div><b id="ch-base-h"></b><p class="muted" id="ch-base-p"></p></div>
+        </div>
+        <div class="ch-cands" id="ch-cands"></div>
+        <div class="pickbar">
+          <div class="wiz-name" id="ch-name-slot"></div>
+          <div class="d3-way" id="d3-way-box"><span class="mf-lab">움직임 만드는 길</span><div class="seg" id="d3-way" role="group" aria-label="움직임 만드는 길"><button type="button" data-v="video" title="동작마다 영상을 만들어 칸으로 잘라요(지금 방식)">영상 펫</button><button type="button" data-v="3d" title="3D 파일(glb)을 넣고 24동작을 이 화면에서 구워요">3D 캐릭터</button></div></div>
+          <div class="ch-go"><button class="btn ghost" id="wiz-back" hidden>← 다시 만들기</button><button class="btn primary" id="ch-ok" disabled>이걸로 확정</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="card wizbar" id="wiz3" hidden>
+    <h1 id="wiz3-h"></h1>
+    <div class="meters">
+      <div class="meter"><span>모든 움직임 <b id="wiz3-n2"></b></span><div><i id="wiz3-m2"></i></div></div>
+    </div>
+    <div class="chips">
+      <div class="pc" data-pc="base"><button class="mkchip" type="button" aria-expanded="false" aria-haspopup="dialog" title="펫이 움직이는 기본 모양 — 모든 동작 문장이 이 기준을 따라요"><small>움직임 기준</small><b></b></button><div class="pop base" id="base" role="group" aria-label="움직임 기준" hidden>
+        <b id="base-now" hidden></b><button id="base-edit" type="button" hidden></button>
+        <div class="seg" data-k="legs" aria-label="몸"><button data-v="two">두 발</button><button data-v="four">네 발</button><button data-v="none" title="화분·화초·돌·물건처럼 발이 없는 몸 — 통통 튀거나 미끄러져 움직여요">발 없음</button><button data-v="wheel" title="자동차·기차처럼 바퀴로 굴러가는 몸">바퀴</button><button data-v="wing" title="비행기·드론처럼 날개로 나는 몸">날개</button><button data-v="other" title="그 밖의 몸 — AI 나 내가 글로 정한 모양대로 움직여요">기타</button></div>
+            <div class="seg" data-k="pose" aria-label="기본 자세"><button data-v="stand">서 있기</button><button data-v="sit">앉아 있기</button></div>
+            <div class="seg" data-k="view" aria-label="기본 방향"><button data-v="front">정면</button><button data-v="side">옆모습</button></div>
+        <span class="muted" id="base-note"></span>
+      </div></div>
+      <div class="pc" data-pc="fixall"><button class="mkchip" type="button" aria-expanded="false" aria-haspopup="dialog"><small>모든 동작 수정사항</small><b></b></button><div class="pop" hidden><label class="field wiz-fix">모든 동작에 적을 수정사항 <input id="wiz-fix" maxlength="200" placeholder="예: 움직임을 더 작고 차분하게"></label></div></div>
+      <div class="pc" data-pc="game"><button class="mkchip" type="button" aria-expanded="false" aria-haspopup="dialog" title="앱 게임 모드에 꼭 있어야 할 자세 11개 — 있는지·없는지"><small>게임 모드</small><b></b></button><div class="pop game-pop" aria-label="게임 모드 자세" hidden></div></div>
+      <button class="mkchip" id="gd-open" type="button" title="복댕이를 예로 동작마다 크기·방향·길이·모습을 보여 줘요 — 내 펫을 이 모습으로 바꾸지는 않아요"><small>동작 가이드</small><b>복댕이 예시</b></button>
+      <button class="mkchip inh" id="wiz3-inh" type="button" hidden></button>
+      <div class="pc" data-pc="odd" hidden><button class="mkchip" type="button" aria-expanded="false" aria-haspopup="dialog"><i class="dot warn"></i><b></b></button><div class="pop" hidden>
+        <span class="muted" id="wiz3-t"></span>
+        <button class="btn" id="wiz-fit" hidden></button>
+        <button class="btn" id="wiz-redo" hidden></button>
+      </div></div>
+    </div>
+    <div class="wizbar-b">
+      <button class="btn" id="wiz-sel" hidden></button>
+      <span class="wiz-main" id="wiz-main"></span>
+      <div class="pc menu" data-pc="more"><button class="mkchip more" type="button" aria-expanded="false" aria-haspopup="menu" aria-label="다른 일 더 보기" title="다른 일 더 보기">⋯</button><div class="pop" id="wiz-more" hidden>
+        <button class="btn" id="wiz-load" hidden></button>
+        <button class="btn" id="wiz-all"></button>
+        <button class="btn" id="wiz-next">완성 보기 →</button>
+      </div></div>
+    </div>
+  </div>
+  <div class="card wizbar done" id="wiz4" hidden>
+    <div class="wizbar-t"><h1 id="wiz4-h"></h1><span class="muted" id="wiz4-t"></span></div>
+    <div class="wizbar-b">
+      <button class="btn ghost" id="wiz-prev">← 모션 더 고치기</button>
+      <button class="btn" id="wiz4-all" hidden></button>
+      <button class="btn" id="wiz-save">펫 묶음 내려받기</button>
+      <button class="btn primary" id="wiz-app" hidden>아이콘펫에 적용</button>
+    </div>
+  </div>
+  <div class="card d3" id="d3" hidden>
+    <div class="d3-view">
+      <canvas id="d3-cv" aria-label="3D 캐릭터 — 끌어서 돌려 봐요"></canvas>
+      <p class="d3-empty" id="d3-empty"></p>
+      <div class="seg d3-angle" id="d3-angle" role="group" aria-label="보는 방향"><button type="button" data-v="face">앞</button><button type="button" data-v="front">비스듬히</button><button type="button" data-v="side">옆</button><button type="button" data-v="back">뒤</button></div>
+    </div>
+    <div class="d3-side">
+      <div class="d3-head"><h1 id="d3-h"></h1><p class="muted" id="d3-lead"></p></div>
+      <section class="d3-step" id="d3-s1">
+        <div class="d3-st"><b>1</b><span>3D 모델</span><small class="muted" id="d3-src"></small></div>
+        <div class="d3-row">
+          <button class="btn" id="d3-pick" type="button">glb 파일 넣기</button><input type="file" id="d3-file" aria-label="glb 파일" accept=".glb,model/gltf-binary" hidden>
+        </div>
+      </section>
+      <section class="d3-step" id="d3-s2">
+        <div class="d3-st"><b>2</b><span>앞 맞추고 확정</span><small class="muted" id="d3-yaw"></small></div>
+        <p class="muted d3-p">왼쪽을 끌어 돌려 보세요. 얼굴이 앞(정면)을 보지 않으면 [90° 돌리기]로 맞춰요.</p>
+        <div class="d3-row"><button class="btn ghost" id="d3-turn" type="button">90° 돌리기</button><button class="btn" id="d3-ok" type="button">이 3D로 확정</button></div>
+      </section>
+      <section class="d3-step" id="d3-s3">
+        <div class="d3-st"><b>3</b><span>24동작 굽기</span><small class="muted" id="d3-fix"></small></div>
+        <div class="d3-bar" aria-hidden="true"><i id="d3-bar"></i></div>
+        <div class="d3-row"><button class="btn" id="d3-bake" type="button">24동작 굽기</button></div>
+      </section>
+      <div class="status" id="d3-status" role="status"></div>
+    </div>
+  </div>
+  <div class="make">
+    <div class="side">
+      <div class="card">
+        <h2>펫</h2>
+        <label class="field">이름 <input id="pet-name" maxlength="40" placeholder="예: 콩이"></label>
+        <h2 style="margin-top:12px">어디서 시작할까요</h2>
+        <div class="starts" id="starts"></div>
+        <div class="status" id="load-status" role="status"></div>
+        <div class="prog">
+          <div><b id="n-req">0/0</b><span>만든 동작</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>검사</h2>
+        <ul class="checks" id="checks"></ul>
+        <p class="note">내려받은 묶음은 앱(0.6.4부터) 펫 설정 → 캐릭터 → [+ 묶음 넣기]로 넣어요. 같은 이름으로 다시 넣으면 새 그림으로 바뀌어요.</p>
+      </div>
+    </div>
+
+    <div class="mlist" id="mlist" aria-label="동작 목록"></div>
+    <dialog class="ex-dlg" id="ex-dlg" aria-labelledby="ex-title">
+      <form method="dialog" id="ex-form">
+        <h3 id="ex-title">감정·행동 더하기</h3>
+        <div class="ex-row"><label class="field ex-f">이름 <input id="ex-name" placeholder="하품, 드리프트, 부끄러움 …" autocomplete="off"></label><button class="btn sm" type="button" id="ex-ai">AI 가 자세히 쓰기</button></div>
+        <p class="muted" id="ex-note" role="status"></p>
+        <label class="field">무엇을 하는지 <textarea id="ex-what" rows="5" placeholder="이름만 적거나 대강 적어도 돼요 — [AI 가 자세히 쓰기]가 시작 자세 → 움직임(몇 번·얼마나 빠르게) → 끝 자세로 풀어 써요"></textarea></label>
+        <div class="field">시작 그림 <div class="seg" id="ex-view" role="group" aria-label="시작 그림"><button type="button" data-view="front">앞모습에서 시작</button><button type="button" data-view="side">옆모습에서 시작</button></div></div>
+        <details class="ex-full" id="ex-full-d"><summary>영상 모델에 가는 문장 전체 <span class="muted" id="ex-full-n"></span></summary><pre id="ex-full"></pre></details>
+        <div class="field">언제 나오는지 <div class="seg ex-when" id="ex-when" role="group" aria-label="언제 나오는지"></div></div>
+        <div class="field">되풀이 <div class="seg" id="ex-loop" role="group" aria-label="되풀이"><button type="button" data-loop="0">한 번 하고 끝</button><button type="button" data-loop="1">되풀이</button></div></div>
+        <p class="muted" id="ex-like"></p>
+        <p class="muted" id="ex-feel">대화 내용의 감정(말하다 부끄러울 때 등)은 앱이 아직 몰라 고를 수 없어요.</p>
+        <div class="ex-foot"><button class="btn sm" type="button" id="ex-del" hidden>이 칸 빼기</button><span class="ex-sp"></span><button class="btn sm" type="button" id="ex-cancel">닫기</button><button class="btn primary" type="button" id="ex-ok">더하기</button></div>
+      </form>
+    </dialog>
+    <dialog class="gd-dlg" id="gd-dlg" aria-labelledby="gd-title">
+      <div class="gd-h"><h3 id="gd-title">동작 가이드 <small>복댕이 예시 — 내 펫 모습은 그대로예요</small></h3><div class="seg" id="gd-tab" role="group" aria-label="보기"><button type="button" data-t="game">게임 모드 11</button><button type="button" data-t="all">모든 동작</button></div><span class="ex-sp"></span><button class="btn sm" id="gd-close" type="button">닫기</button></div>
+      <ul class="gd-rules" id="gd-rules"></ul>
+      <div class="gd-grid" id="gd-grid"></div>
+    </dialog>
+    <div class="card done" id="done" aria-label="동작 한눈에"><div class="dgrid" id="done-grid"></div></div>
+
+    <div class="right">
+    <div class="card ed" id="ed">
+      <div class="ed-h">
+        <div class="ed-t"><h3 id="ed-name"></h3><span class="code" id="ed-code"></span></div>
+        <span class="ed-chips" id="ed-chips"></span>
+        <span class="ed-act">
+          <button class="btn sm" id="ed-play">멈춤</button>
+          <div class="pc menu" data-pc="edmore"><button class="mkchip more" type="button" aria-expanded="false" aria-haspopup="menu" aria-label="이 동작 더 보기" title="이 동작 더 보기">⋯</button><div class="pop" hidden>
+            <button class="btn sm" id="mf-load" hidden title="이 PC 에 이 이름으로 이미 만든 동작 영상을 빈 동작 칸에 넣어요">전에 만든 동작 불러오기</button>
+            <button class="btn sm bad-t" id="ed-clear">이 동작 비우기</button>
+          </div></div>
+        </span>
+      </div>
+      <p class="ed-awk" id="ed-awk" hidden></p>
+      <div class="ed3">
+        <div class="ed-view">
+          <div class="view-box" id="view-box">
+            <canvas id="view" width="512" height="512"></canvas>
+            <div class="foot" id="foot-line" hidden></div>
+            <div class="empty" id="view-empty">아직 그림이 없어요.<br>아래 [만들기]를 누르거나 [직접 넣기]로 그림을 넣어요.</div>
+          </div>
+          <div class="muted view-info" id="view-info"></div>
+        </div>
+        <div class="ed-side">
+          <section class="act" id="act" aria-label="이 동작 설명" hidden>
+            <div class="act-h"><b>이 동작</b><span class="act-tags" id="act-tags"></span></div>
+            <p class="act-t" id="act-t"></p>
+            <p class="act-w" id="act-w"></p>
+            <p class="act-warn" id="act-warn" role="status" hidden></p>
+            <button class="btn sm" id="act-edit" type="button">설명 고치기</button>
+          </section>
+          <div class="mf-find">
+            <button class="btn sm" id="mf-find-btn" type="button" aria-expanded="false" title="이 PC 에 만들어 둔 영상·그림을 찾아 이 동작으로 가져와요">전에 만든 영상 찾기</button>
+            <div class="mf-find-box" id="mf-find-box" hidden>
+              <div class="mf-find-bar">
+                <input id="mf-find-q" type="search" placeholder="캐릭터·동작 이름, 날짜(12-11), 번호" aria-label="전에 만든 영상에서 찾을 말">
+                <select id="mf-find-type" aria-label="종류"><option value="video">영상</option><option value="image">그림</option></select>
+                <span class="muted" id="mf-find-n" role="status"></span>
+              </div>
+              <div class="mf-find-view" id="mf-find-view" hidden></div>
+              <div class="find-grid" id="mf-find-grid"></div>
+              <button class="btn sm ghost" id="mf-find-more" type="button" hidden>더 찾기</button>
+            </div>
+          </div>
+          <div class="mf-vids" id="mf-vids" hidden>
+            <span class="mf-lab">만든 영상 — 골라 넣기</span>
+            <div class="vid-row" id="mf-vids-row"></div>
+          </div>
+        </div>
+      </div>
+      <div class="film-wrap">
+        <h2 id="film-h">칸</h2>
+        <div class="film" id="film" aria-label="칸 목록"></div>
+      </div>
+      <div class="chips ed-set" role="group" aria-label="이 동작 설정">
+        <div class="pc mf-only" data-pc="mfeng"><button class="mkchip" type="button" aria-expanded="false" aria-haspopup="dialog"><small>모델</small><b></b></button><div class="pop" hidden><span class="chip" id="mf-model"></span><select class="mf-sel" id="mf-eng" aria-label="영상 만들 곳" hidden></select><p class="ch-warn" id="mf-hf-warn" hidden>힉스필드는 바깥 회사라 시작 그림이 그쪽으로 올라가고 동작 하나마다 크레딧이 들어요.</p><p class="muted pop-cost" id="mf-cost2" hidden></p></div></div>
+        <div class="pc mf-only" data-pc="src"><button class="mkchip" type="button" aria-expanded="false" aria-haspopup="dialog"><small>시작 그림</small><b></b></button><div class="pop" hidden><div class="mf-row"><canvas id="mf-prev" width="128" height="128" aria-label="AI 에 보낼 시작 그림"></canvas><div class="mf-pick"><div class="mf-src" id="mf-src" role="group" aria-label="시작 그림"><button class="btn sm" data-src="char" hidden>캐릭터</button><button class="btn sm" data-src="self">이 동작 칸</button><button class="btn sm" data-src="idle">쉬기 칸</button><button class="btn sm" data-src="photo">사진 올리기</button></div><input type="file" id="mf-file" accept="image/png,image/webp,image/jpeg" hidden></div></div></div></div>
+        <div class="pc mf-only" data-pc="fix"><button class="mkchip" type="button" aria-expanded="false" aria-haspopup="dialog"><small>수정사항</small><b></b></button><div class="pop" hidden><label class="field mf-fix">이 동작 수정사항(안 적어도 돼요) <input id="mf-fix" maxlength="200" placeholder="예: 꼬리를 더 크게 흔들기, 눈은 뜬 채로"></label></div></div>
+        <div class="pc" data-pc="fps"><button class="mkchip" type="button" aria-expanded="false" aria-haspopup="dialog"><small>빠르기</small><b></b></button><div class="pop" hidden><div class="ctl"><label class="field">빠르기(초당 장) <input type="number" id="fps" min="1" max="60" value="12"></label><label class="toggle"><input type="checkbox" id="loop" checked> 되풀이해 보기</label><label class="toggle"><input type="checkbox" id="flip"> 좌우 뒤집어 보기</label></div></div></div>
+        <div class="pc" data-pc="sz"><button class="mkchip" type="button" aria-expanded="false" aria-haspopup="dialog"><small>크기</small><b></b></button><div class="pop" hidden><div class="adj" id="sz" hidden><div class="adj-row"><span class="adj-l">크기</span><button class="btn sm" id="sz-dn" aria-label="5% 작게">−</button><label class="adj-n"><input type="number" id="sz-n" min="40" max="200" step="1" inputmode="numeric" aria-label="크기(%)" value="100"><span>%</span></label><button class="btn sm" id="sz-up" aria-label="5% 크게">＋</button></div><div class="adj-row sub"><button class="btn sm" id="sz-fit">쉬기 크기에 맞추기</button><button class="btn sm ghost" id="sz-reset">원래대로</button></div><span class="muted" id="sz-z" hidden></span></div></div></div>
+        <div class="pc" data-pc="pos"><button class="mkchip" type="button" aria-expanded="false" aria-haspopup="dialog"><small>자리</small><b></b></button><div class="pop" hidden><div class="adj" id="pos" hidden title="발 높이·벽에 붙는 자리를 미리보기에서 보며 맞춰요"><div class="adj-row" id="pos-x"><span class="adj-l">좌우</span><button class="btn sm" id="pos-l" aria-label="왼쪽으로 4">←</button><label class="adj-n"><input type="number" id="pos-dx" min="-160" max="160" step="1" inputmode="numeric" aria-label="좌우(점, 오른쪽 +)" value="0"><span>점</span></label><button class="btn sm" id="pos-r" aria-label="오른쪽으로 4">→</button></div><div class="adj-row"><span class="adj-l">높이</span><button class="btn sm" id="pos-d" aria-label="아래로 4">↓</button><label class="adj-n"><input type="number" id="pos-up" min="-120" max="120" step="1" inputmode="numeric" aria-label="높이(점, 위 +)" value="0"><span>점</span></label><button class="btn sm" id="pos-u" aria-label="위로 4">↑</button></div><div class="adj-row sub"><button class="btn sm ghost" id="pos-reset">원래 자리</button></div></div></div></div>
+        <div class="pc" data-pc="info"><button class="mkchip" type="button" aria-expanded="false" aria-haspopup="dialog"><small>이 동작</small><b></b></button><div class="pop" hidden><div class="ed-meta"><div><b>언제 나와요</b><span id="ed-when"></span></div><div><b>없으면</b><span id="ed-fallback"></span></div><div><b>그리는 법</b><span id="ed-tip"></span></div></div><div class="mf-how"><b>이 펫은 이렇게 해요</b><span id="mf-how"></span></div><p class="mf-act" id="mf-act"></p></div></div>
+        <div class="pc" data-pc="adv"><button class="mkchip" type="button" aria-expanded="false" aria-haspopup="dialog"><small>직접 넣기</small><b></b></button><div class="pop" hidden><div class="adv" id="adv"><div class="drop" id="drop"><div>칸 그림 한 장 · 낱장 여러 장 · 움직이는 PNG/GIF/WebP 를 여기에 끌어 놓거나</div><button class="btn" id="pick">그림 고르기</button><input type="file" id="file" accept="image/png,image/gif,image/webp,image/apng" multiple hidden></div><div class="cut" id="cut" hidden><label class="field">가로 칸 <input type="number" id="cut-cols" min="1" max="200"></label><label class="field">세로 줄 <input type="number" id="cut-rows" min="1" max="200"></label><label class="field">쓸 칸 수 <input type="number" id="cut-count" min="1" max="40000"></label></div></div></div></div>
+      </div>
+      <div class="mf mkfoot" id="mf" hidden>
+        <div class="foot-t"><p class="mf-act" id="mf-cost" hidden></p><div class="status" id="mf-status" role="status"></div><p class="muted mf-load-note" id="mf-load-note" role="status" hidden></p></div>
+        <button class="btn sm" id="mf-all" hidden>빈 동작 모두 만들기</button>
+        <button class="btn sm ghost" id="mf-undo" hidden>되돌리기</button>
+        <button class="btn primary" id="mf-go">만들기</button>
+      </div>
+    </div>
+
+  <div class="card stage-wrap">
+    <div class="stage-h">
+      <h2>바닥에서 보기</h2>
+      <button class="btn sm" id="st-roam" aria-pressed="true">돌아다니기</button>
+      <span id="st-btns" style="display:flex;gap:4px;flex-wrap:wrap"></span>
+    </div>
+    <div class="stage" id="stage"><canvas id="stage-c"></canvas><div class="say" id="st-say"></div></div>
+  </div>
+    </div>
+  </div>
+</section>
+
+</main>
+<aside class="agent" id="agent" aria-label="펫 만들기 에이전트" hidden>
+  <div class="ag-in">
+  <div class="ag-h">
+    <h2>에이전트</h2>
+    <button class="btn sm ghost" id="ag-clear" title="이 창의 대화를 비워요">지우기</button>
+    <button class="btn sm ghost" id="ag-close" aria-label="에이전트 창 닫기">닫기</button>
+  </div>
+  <div class="pc ag-pc" data-pc="agopt"><button class="mkchip" type="button" aria-expanded="false" aria-haspopup="dialog" title="에이전트가 쓸 AI · 모델 · 노력도"><small>AI</small><b></b></button><div class="pop ag-opt" id="ag-opt" role="group" aria-label="에이전트가 쓸 AI" hidden>
+    <label class="field">노력도 <select id="ag-effort-sel" aria-label="노력도"></select></label>
+    <label class="field">AI <select id="ag-ai-sel" aria-label="AI"></select></label>
+    <label class="field">모델 <select id="ag-model-sel" aria-label="모델"></select></label>
+    <span class="muted" id="ag-opt-note"></span>
+  </div></div>
+  <p class="ag-scope" id="ag-scope"></p>
+  <div class="ag-log" id="ag-log" role="log" aria-live="polite"></div>
+  <form class="ag-form" id="ag-form">
+    <textarea id="ag-text" rows="3" placeholder="할 말을 적어 주세요 · Enter 보내기 · Shift+Enter 줄 바꿈" aria-label="에이전트에게 할 말"></textarea>
+    <button class="btn primary sm" id="ag-send" type="submit">보내기</button>
+  </form>
+  </div>
+</aside>
+
+<script src="../i18n.js"></script><!-- 화면 글자 언어(앱 언어가 한국어가 아니면 영어) -->
+<script src="js/00-base.js"></script>
+<script src="js/10-view.js"></script>
+<script src="js/20-app.js"></script>
+<script src="js/30-mf-prompt.js"></script>
+<script src="js/31-mf-frames.js"></script>
+<script src="js/32-mf-list.js"></script>
+<script src="js/40-char.js"></script>
+<script src="js/41-char-make.js"></script>
+<script src="js/50-wizard.js"></script>
+<script src="js/55-d3.js"></script>
+<script src="js/56-game.js"></script>
+<script src="js/57-guide-data.js"></script>
+<script src="js/60-agent.js"></script>
+<script src="js/70-ui.js"></script>
+<script src="js/90-main.js"></script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+# ggml 은 윈도우에서 정적 라이브러리 앞의 lib 를 뺀다(ggml.a) — rustc 는 libggml.a 를 찾으므로 되돌림
+function(_mypet_fix_prefix)
+  foreach(t ggml ggml-base ggml-cpu)
+    if(TARGET ${t})
+      set_target_properties(${t} PROPERTIES PREFIX "lib")
+    endif()
+  endforeach()
+endfunction()
+if(NOT _MYPET_PREFIX_DEFERRED AND CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+  set(_MYPET_PREFIX_DEFERRED ON)
+  cmake_language(DEFER DIRECTORY "${CMAKE_SOURCE_DIR}" CALL _mypet_fix_prefix)
+endif()

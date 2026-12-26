@@ -1,0 +1,15 @@
+[package]
+name = "iconpet-sign"
+version = "0.1.0"
+edition = "2024"
+description = "아이콘펫 새 판(latest.json)에 서명하고 확인하는 도구"
+publish = false
+license = "SUL-1.0"
+
+# 앱과 따로 빌드(앱의 Cargo.lock·라이선스 목록에 섞이지 않게)
+[workspace]
+
+[dependencies]
+ed25519-dalek = { version = "2.2", default-features = false, features = ["std"] }
+serde_json = "1.0.154"
+sha2 = "0.10"

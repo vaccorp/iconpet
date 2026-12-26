@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 한국어 폰(0.4.4 — 폰 언어 따라감). 그 밖의 말은 values/(영어) -->
+<resources>
+    <string name="app_name">아이콘펫</string>
+    <string name="app_name_mac">아이콘펫 M</string>
+    <string name="widget_desc">내 배경화면 위에서 펫이 움직여요. 펫을 누르면 반응하고, 구석 작은 단추로 앱이 열려요.</string>
+    <string name="wall_desc">아이콘펫 — 내 사진 위에서 펫이 놀아요</string>
+</resources>

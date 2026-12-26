@@ -1,0 +1,54 @@
+  /* ===== 3D 캐릭터 길(js/55-d3.js) =====
+     2단계 아래 줄에 [영상 펫 · 3D 캐릭터], 3단계는 왼쪽 큰 3D 보기 | 오른쪽 세 칸(만들기 → 앞 맞추고 확정 → 굽기). 선은 1px 하나, 주 단추 하나 */
+  .d3-way { display: flex; align-items: center; gap: var(--mk-2); }
+  .d3-way[hidden] { display: none; }
+  .d3-way .seg button { padding: 6px 12px; font-size: var(--mk-fs-label); }
+  .d3-way .seg button[aria-pressed="true"] { background: var(--mk-sel-bg); color: var(--mk-sel-ink); box-shadow: inset 0 0 0 1px var(--mk-sel-line); }
+  body[data-d3="1"][data-step="3"] #t-make > .make, body[data-d3="1"][data-step="3"] #wiz3 { display: none; }
+
+  .card.d3 { display: grid; grid-template-columns: minmax(0, 1fr) 360px; padding: 0; overflow: hidden; }
+  .card.d3[hidden] { display: none; }
+  .d3-view { position: relative; min-height: 360px; background: var(--fill); border-right: var(--mk-line); }
+  #d3-cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+  #d3-cv:active { cursor: grabbing; }
+  .d3-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; margin: 0; padding: var(--mk-5); text-align: center; color: var(--ink-3); font-size: var(--mk-fs); }
+  .d3-empty[hidden] { display: none; }
+  .d3-angle { position: absolute; left: 50%; bottom: var(--mk-3); transform: translateX(-50%); background: color-mix(in srgb, var(--panel) 88%, transparent); border: var(--mk-line); }
+  .d3-angle[hidden] { display: none; }
+  .d3-angle button { padding: 6px 14px; font-size: var(--mk-fs-label); }
+
+  .d3-side { display: flex; flex-direction: column; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+  .d3-head { padding: var(--mk-4); border-bottom: var(--mk-line); }
+  .d3-head h1 { margin: 0; font-size: 16px; font-weight: 700; color: var(--ink); }
+  .d3-head p { margin: var(--mk-1) 0 0; font-size: var(--mk-fs-small); }
+  .d3-step { padding: var(--mk-4); border-bottom: var(--mk-line); display: flex; flex-direction: column; gap: var(--mk-2); }
+  .d3-step.off { opacity: .5; }
+  .d3-st { display: flex; align-items: baseline; gap: var(--mk-2); min-width: 0; }
+  .d3-st b { flex: none; display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: var(--mk-line); font-size: 12px; color: var(--ink-2); }
+  .d3-step.now .d3-st b { border-color: var(--mk-sel-line); color: var(--mk-sel-ink); background: var(--mk-sel-bg); }
+  .d3-st span { font-size: var(--mk-fs); font-weight: 600; color: var(--ink); }
+  .d3-st small { margin-left: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--mk-fs-small); }
+  .d3-p { margin: 0; font-size: var(--mk-fs-small); }
+  .d3-row { display: flex; flex-wrap: wrap; gap: var(--mk-2); }
+  .d3-row .btn { flex: 1 1 auto; }
+  .d3-bar { height: 4px; border-radius: 2px; background: var(--fill); overflow: hidden; }
+  .d3-bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+  #d3-status { margin: 0; padding: var(--mk-3) var(--mk-4); font-size: var(--mk-fs-small); }
+  #d3-status:empty { display: none; }
+  #d3-status.bad { color: var(--bad); }
+  #d3-status.ok { color: var(--ink); }
+  #d3-status.busy::before { content: ''; flex: none; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--line-2); border-top-color: var(--accent); animation: spin .8s linear infinite; }
+  @media (prefers-reduced-motion: reduce) { #d3-status.busy::before { animation: none; } }
+
+  /* 넓은 화면: 3단계와 같이 한 화면(쪽은 스크롤하지 않고 3D 보기가 남는 높이를 다 씀) */
+  @media (min-width: 800px) and (min-height: 600px) {
+    body[data-d3="1"][data-step="3"] #t-make > #d3 { flex: 1; min-height: 0; }
+  }
+  @media (min-width: 800px) and (max-width: 1240px) { .card.d3 { grid-template-columns: minmax(0, 1fr) 300px; } }
+  /* 좁은 화면(폴드 세로 690·폰): 위 3D 보기, 아래 세 칸 */
+  @media (max-width: 799px) {
+    .card.d3 { grid-template-columns: 1fr; }
+    .d3-view { min-height: 0; height: min(52vh, 420px); border-right: 0; border-bottom: var(--mk-line); }
+    .d3-side { overflow: visible; }
+    .pickbar .d3-way { width: 100%; }
+  }

@@ -1,0 +1,6 @@
+{
+  "_설명": "파트너 센터 값 세 개만 여기 넣으면 됨(제품 관리 › 제품 ID 에 나옴). 지금은 자리값 — 자리값 그대로 묶은 .msix 는 시험용(스토어 제출 불가).",
+  "identityName": "PLACEHOLDER.IconPet",
+  "publisher": "CN=PLACEHOLDER-PUBLISHER-ID",
+  "publisherDisplayName": "PLACEHOLDER 회사 이름"
+}

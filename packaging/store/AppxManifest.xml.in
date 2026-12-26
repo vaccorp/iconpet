@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 아이콘펫 마이크로소프트 스토어 판(MSIX · 데스크톱 브리지). @…@ 는 identity.json · Cargo.toml 값으로 채움 -->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:uap5="http://schemas.microsoft.com/appx/manifest/uap/windows10/5"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap uap5 rescap">
+
+  <Identity Name="@IDENTITY_NAME@" Publisher="@PUBLISHER@" Version="@VERSION@" ProcessorArchitecture="x64" />
+
+  <Properties>
+    <DisplayName>아이콘펫</DisplayName>
+    <PublisherDisplayName>@PUBLISHER_DISPLAY_NAME@</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+  </Properties>
+
+  <Dependencies>
+    <!-- 윈도우 10 1809(17763) 이상 — WebView2 가 있는 PC. 윈도우 11 은 기본 포함 -->
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+
+  <Resources>
+    <Resource Language="ko-KR" />
+    <Resource Language="en-US" />
+  </Resources>
+
+  <Applications>
+    <Application Id="IconPet" Executable="IconPet.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements
+        DisplayName="아이콘펫"
+        Description="바탕화면에 사는 무료 데스크톱 펫. 누르면 열리고, 부르면 대답해요."
+        BackgroundColor="transparent"
+        Square150x150Logo="Assets\Square150x150Logo.png"
+        Square44x44Logo="Assets\Square44x44Logo.png">
+        <uap:DefaultTile Wide310x150Logo="Assets\Wide310x150Logo.png" Square71x71Logo="Assets\Square71x71Logo.png" Square310x310Logo="Assets\Square310x310Logo.png" ShortName="아이콘펫" />
+      </uap:VisualElements>
+      <Extensions>
+        <!-- 로그인할 때 켜기 — 앱 설정의 켜기·끄기가 이 작업을 바꿈(src/platform/win.rs set_autostart_store). 처음엔 꺼 두고 앱이 설정 값대로 켬 -->
+        <uap5:Extension Category="windows.startupTask" Executable="IconPet.exe" EntryPoint="Windows.FullTrustApplication">
+          <uap5:StartupTask TaskId="IconPetStartup" Enabled="false" DisplayName="아이콘펫" />
+        </uap5:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+
+  <Capabilities>
+    <!-- 바탕화면 위 투명 창·다른 프로그램 열기(펫이 아이콘·폴더·파일을 엶)·사람이 깐 Claude Code/Codex 실행 — 데스크톱 앱이라 전체 권한 -->
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+</Package>

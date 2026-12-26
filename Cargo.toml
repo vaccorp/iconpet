@@ -1,0 +1,97 @@
+[package]
+name = "mypet"
+version = "0.9.92"
+edition = "2024"
+description = "아이콘펫 — 바탕화면 펫. 사람이 깐 Claude Code·Codex 등을 실행해 그 사람의 구독 AI 로 일을 시킨다"
+publish = false
+license = "SUL-1.0"
+build = "build.rs"
+
+[features]
+# 마이크로소프트 스토어 판(MSIX) — 스스로 업데이트·스스로 깔기 끔, 로그인할 때 켜기는 startupTask. 사이트 판은 이 기능 없이 빌드(src/store.rs)
+store = []
+# 공식 배포 판 — 이 기능으로 빌드한 판만 스스로 업데이트함(src/update.rs). 직접 빌드할 때는 켜지 않음
+official = []
+
+# 창·웹뷰·트레이(tao·wry·tray-icon)
+[dependencies]
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+tao = "0.38.0"
+wry = "0.58.2"
+tray-icon = "0.28.0"
+# 캐릭터 얼굴(PNG)을 트레이·창 아이콘으로(이미 tray-icon 이 쓰는 판)
+png = "0.18.1"
+# 펫 묶음(zip) 읽기 — deflate 로 다시 묶은 zip 도(이미 png 가 쓰는 판)
+flate2 = "1.1.11"
+# 예약(메일·일정 확인·회고)을 이 컴퓨터 시각으로 돌리려고(시간대)
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+# 스스로 새 판으로 바꿀 때 받은 파일 확인(update.rs)
+sha2 = "0.10"
+# 새 판 서명 확인(sign.rs)
+ed25519-dalek = { version = "2.2", default-features = false, features = ["std"] }
+# 말로 부르기(voice.rs) — 마이크
+cpal = "0.18.2"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }
+# 목소리 읽을 글 풀기(NFKD — 새 목소리 모델은 é·が 를 e+´·か+゙ 로 풀어 읽음, 다른 말 소리 대답)
+unicode-normalization = { version = "0.1", default-features = false, features = ["std"] }
+
+[target.'cfg(any(target_os = "macos", windows))'.dependencies]
+# 작업 폴더 고르기 창(맥 NSOpenPanel · 윈도우 IFileDialog)
+rfd = { version = "0.15", default-features = false, features = ["common-controls-v6"] } # 윈도우 설치 창의 사용자 단추(TaskDialog)
+# 펫 목소리(tts.rs) — Supertonic 3 를 ONNX Runtime 으로. 런타임(dll·dylib)은 처음 쓸 때 모델과 함께 받아 실행 중에 불러옴
+ort = { version = "=2.0.0-rc.15", default-features = false, features = ["load-dynamic", "std"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+# 말로 부르기 — 이 컴퓨터 안에서 말 → 글(transcribe.cpp, C++ 를 CMake 로 빌드). 맥은 Metal
+transcribe-cpp = { version = "0.6.0", default-features = false, features = ["metal"] }
+libc = "0.2"
+objc2 = "0.6.5"
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSGeometry", "NSString", "NSArray", "NSData", "NSDictionary", "NSLocale", "NSFileManager", "NSURL", "NSError"] }
+block2 = "0.6"
+objc2-user-notifications = { version = "0.3.2", default-features = false, features = ["std", "block2", "UNUserNotificationCenter", "UNNotification", "UNNotificationContent", "UNNotificationRequest", "UNNotificationSound", "UNNotificationTrigger"] }
+objc2-app-kit = { version = "0.3.2", default-features = false, features = [
+  "std", "NSApplication", "NSEvent", "NSGraphics", "NSResponder", "NSScreen", "NSWindow",
+  "NSWorkspace", "NSRunningApplication", "libc", "NSImage", "NSImageRep", "NSBitmapImageRep",
+] }
+
+[target.'cfg(windows)'.dependencies]
+# 말로 부르기 — 윈도우는 CPU(AVX2) 판. 교차 빌드 설정은 scripts/build-win.sh
+transcribe-cpp = { version = "0.6.0", default-features = false }
+webview2-com = "0.39.1"
+windows-core = "0.62.2"
+windows = { version = "0.62.2", features = [
+  # 스토어 판 로그인할 때 켜기(StartupTask)
+  "ApplicationModel",
+  "Foundation",
+  "Win32_Foundation",
+  "Win32_Globalization",
+  "Win32_Graphics_Dwm",
+  "Win32_Graphics_Gdi",
+  # 아이콘펫 폴더를 이 계정만 쓰게(acl.rs)
+  "Win32_Security_Authorization",
+  "Win32_Storage_FileSystem",
+  "Win32_System_Com",
+  "Win32_System_LibraryLoader",
+  "Win32_System_Registry",
+  "Win32_System_SystemInformation",
+  "Win32_System_WinRT",
+  "Win32_System_Threading",
+  "Win32_UI_Accessibility",
+  "Win32_UI_Controls",
+  "Win32_UI_Input_KeyboardAndMouse",
+  "Win32_UI_Shell",
+  # 바탕화면 셸 항목 이름 읽기(IShellFolder·STRRET) — 게임 모드 아이콘 휴지통
+  "Win32_UI_Shell_Common",
+  "Win32_UI_WindowsAndMessaging",
+] }
+
+[build-dependencies]
+embed-manifest = "1.5.1"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

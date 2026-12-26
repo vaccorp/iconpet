@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 아이콘펫 홈 화면 배경(PetWall): 배경화면 고르는 화면의 설명·[설정] 단추(= 앱 설정 화면) -->
+<wallpaper xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/wall_desc"
+    android:thumbnail="@drawable/ic_face"
+    android:settingsActivity="kr.co.vaccorp.mypet.MainActivity" />
